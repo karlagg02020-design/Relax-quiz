@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz — Hábitos saludables (Piano relajante)</title>
+<style>
+  :root{
+    --bg1:#e9f7ee; /* verde pastel claro */
+    --bg2:#d5f0d8;
+    --card:#ffffff;
+    --text:#25402a; /* oscuro pero suave */
+    --muted:#5b6b57;
+    --accent:#8fcf8f;
+    --btn:#7fc07f;
+    --correct:#2e8b57;
+    --wrong:#d9534f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .card{
+    width:100%;
+    max-width:760px;
+    border-radius:16px;
+    background:var(--card);
+    box-shadow:0 10px 30px rgba(20,40,20,0.08);
+    padding:22px;
+    text-align:left;
+  }
+  header{display:flex;gap:14px;align-items:center}
+  .logo{
+    width:56px;height:56px;border-radius:12px;
+    background:linear-gradient(180deg,var(--accent),#c6efc6);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#083013;
+    font-size:20px;
+  }
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted);font-size:14px}
+  .controls{margin-top:14px;display:flex;gap:10px;align-items:center;}
+  button, .btn {
+    background:var(--btn);border:none;padding:10px 14px;border-radius:10px;cursor:pointer;color:var(--card);font-weight:700;
+  }
+  .btn.secondary{
+    background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06);font-weight:600;
+  }
+  .center{display:flex;align-items:center;justify-content:center}
+  .quiz-area{margin-top:18px}
+  .question{font-size:18px;margin-bottom:12px}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .answer{
+    background:#f2fbf2;border:1px solid #e0efe0;border-radius:10px;padding:12px;cursor:pointer;color:var(--text);
+    transition: transform .12s ease, box-shadow .12s;
+  }
+  .answer:active{transform:translateY(1px)}
+  .answer.disabled{opacity:.7;pointer-events:none}
+  .answer.correct{border-color:var(--correct);box-shadow:0 6px 18px rgba(46,139,87,0.08);background:linear-gradient(90deg,#eaf8ee,#e0f6e3)}
+  .answer.wrong{border-color:var(--wrong);box-shadow:0 6px 18px rgba(217,83,79,0.06);background:linear-gradient(90deg,#fff0f0,#fff6f6)}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:12px}
+  .timer{display:flex;flex-direction:column;align-items:flex-start}
+  .time-left{font-weight:700}
+  .progress{width:220px;height:10px;background:#f0f6f0;border-radius:8px;overflow:hidden}
+  .progress > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),#bdebbd);transform-origin:left;transform:scaleX(1)}
+  .result-screen{text-align:center;padding:18px}
+  .score{font-size:34px;margin:6px 0}
+  small.note{display:block;color:var(--muted);margin-top:8px}
+  @media(max-width:560px){
+    .answers{grid-template-columns:1fr}
+    .progress{width:140px}
+  }
+</style>
+</head>
+<body>
+  <div class="card" id="app" role="application" aria-label="Quiz hábitos saludables">
+    <header>
+      <div class="logo">HS</div>
+      <div>
+        <h1>Quiz: Hábitos saludables</h1>
+        <p class="lead">Piano relajante • 15 segundos por pregunta • Compartible</p>
+      </div>
+    </header>
+
+    <div class="controls" id="controls">
+      <button id="playBtn" class="btn">▶︎ Jugar</button>
+      <button id="pauseBtn" class="btn secondary" style="display:none">⏸ Pausar música</button>
+      <button id="restartBtn" class="btn secondary">🔁 Reiniciar</button>
+      <div style="margin-left:auto;color:var(--muted);font-size:13px">Tema: <strong>Hábitos saludables</strong></div>
+    </div>
+
+    <main class="quiz-area" id="quizArea">
+      <div id="startScreen">
+        <p class="note">Pulsa <strong>Jugar</strong> para iniciar la música y el quiz. Tienes 15 segundos por pregunta.</p>
+      </div>
+
+      <section id="quizScreen" style="display:none" aria-live="polite">
+        <div class="question" id="questionText">Pregunta</div>
+        <div class="answers" id="answersBox" role="list"></div>
+
+        <div class="footer">
+          <div class="timer">
+            <div class="time-left" id="timeLeft">15s</div>
+            <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+          </div>
+          <div style="font-size:13px;color:var(--muted)">Pregunta <span id="qIndex">1</span>/<span id="qTotal">5</span></div>
+        </div>
+      </section>
+
+      <section id="resultScreen" style="display:none" class="result-screen" role="status" aria-live="polite">
+        <div class="score" id="scoreText">0/5</div>
+        <div id="scoreMsg" style="color:var(--muted)"></div>
+        <div style="margin-top:12px">
+          <button id="playAgain" class="btn secondary">Volver a jugar</button>
+          <button id="shareBtn" class="btn">Compartir</button>
+        </div>
+        <small class="note">Si lo subes a GitHub Pages/Netlify, compártelo con el enlace público.</small>
+      </section>
+    </main>
+  </div>
+
+  <!-- Audio (royalty-free piano). Empieza solo después de interacción del usuario -->
+  <!-- Fuente: Pixabay (royalty free). Si subes al hosting, puedes alojar este MP3 en el mismo repo. -->
+  <audio id="bgAudio" loop preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2023/03/28/audio_31b1699d52.mp3?filename=relaxing-piano-ambient-143077.mp3" type="audio/mpeg">
+    Tu navegador no soporta audio.
+  </audio>
+  <audio id="sCorrect" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_bf75e4fa17.mp3?filename=correct-2-46134.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="sWrong" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_3a33a4db52.mp3?filename=wrong-buzzer-46134.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+/* ========== PREGUNTAS ========== */
+const QUESTIONS = [
+  { q: '¿Cuál de estas opciones es la mejor para mantener hidratación adecuada?', a: ['Tomar agua regularmente','Esperar hasta sentir sed','Solo bebidas energéticas','Beber mucho antes de dormir'], correct: 0 },
+  { q: '¿Cuántas horas de sueño se recomiendan generalmente para adolescentes/jóvenes?', a: ['3-5 horas','6-8 horas','9-11 horas','12+ horas'], correct: 2 },
+  { q: '¿Cuál es una práctica saludable para reducir el estrés?', a: ['Dormir menos','Respiración o meditación','Aislarse socialmente','Beber exceso de cafeína'], correct: 1 },
+  { q: '¿Qué tipo de actividad física conviene para el corazón?', a: ['Actividad aeróbica regular (caminar, nadar)','Solo pesas','No hacer ejercicio','Entrenamientos extremos sin descanso'], correct: 0 },
+  { q: '¿Cuál es una opción de snack más saludable?', a: ['Fruta fresca','Dulces procesados','Refrescos azucarados','Comida rápida'], correct: 0 }
+];
+
+/* ========== ESTADO ========== */
+let currentIndex = 0;
+let score = 0;
+let timer = null;
+let timeLeft = 15;
+let isPlaying = false;
+
+/* ========== ELEMENTOS ========== */
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const restartBtn = document.getElementById('restartBtn');
+const startScreen = document.getElementById('startScreen');
+const quizScreen = document.getElementById('quizScreen');
+const resultScreen = document.getElementById('resultScreen');
+const questionText = document.getElementById('questionText');
+const answersBox = document.getElementById('answersBox');
+const timeLeftEl = document.getElementById('timeLeft');
+const progressBar = document.getElementById('progressBar');
+const qIndex = document.getElementById('qIndex');
+const qTotal = document.getElementById('qTotal');
+const scoreText = document.getElementById('scoreText');
+const scoreMsg = document.getElementById('scoreMsg');
+const playAgain = document.getElementById('playAgain');
+const shareBtn = document.getElementById('shareBtn');
+
+qTotal.textContent = QUESTIONS.length;
+
+/* ========== AUDIO ========== */
+const bgAudio = document.getElementById('bgAudio');
+const sCorrect = document.getElementById('sCorrect');
+const sWrong = document.getElementById('sWrong');
+
+/* Helper: safe play that handles promise rejection on mobile */
+async function safePlay(audioEl){
+  try{
+    await audioEl.play();
+    return true;
+  }catch(err){
+    // if blocked, resume on user gesture later
+    console.warn('Audio play prevented:', err);
+    return false;
+  }
+}
+
+/* Start ambient music and UI */
+playBtn.addEventListener('click', async function(){
+  // Ensure user gesture: try to play audio. This avoids Chrome blocking.
+  await safePlay(bgAudio);
+  isPlaying = true;
+  pauseBtn.style.display = 'inline-block';
+  playBtn.disabled = true;
+  playBtn.textContent = 'Reproduciendo…';
+  startScreen.style.display = 'none';
+  quizScreen.style.display = 'block';
+  resultScreen.style.display = 'none';
+  currentIndex = 0; score = 0;
+  showQuestion(currentIndex);
+});
+
+/* Pause / resume music */
+pauseBtn.addEventListener('click', function(){
+  if (!bgAudio) return;
+  if (!isPlaying){
+    safePlay(bgAudio);
+    pauseBtn.textContent = '⏸ Pausar música';
+    isPlaying = true;
+  } else {
+    bgAudio.pause();
+    pauseBtn.textContent = '▶︎ Reanudar música';
+    isPlaying = false;
+  }
+});
+
+/* Restart - stops audio and resets quiz to start screen */
+restartBtn.addEventListener('click', function(){
+  try{ bgAudio.pause(); bgAudio.currentTime = 0; } catch(e){}
+  isPlaying = false;
+  pauseBtn.style.display = 'none';
+  playBtn.disabled = false;
+  playBtn.textContent = '▶︎ Jugar';
+  startScreen.style.display = 'block';
+  quizScreen.style.display = 'none';
+  resultScreen.style.display = 'none';
+  clearTimer();
+});
+
+/* Show question */
+function showQuestion(idx){
+  lockAnswer = false;
+  const item = QUESTIONS[idx];
+  questionText.textContent = item.q;
+  answersBox.innerHTML = '';
+  item.a.forEach((text, i)=>{
+    const b = document.createElement('button');
+    b.className = 'answer';
+    b.type = 'button';
+    b.innerText = text;
+    b.dataset.index = i;
+    b.addEventListener('click', ()=> selectAnswer(i,b));
+    answersBox.appendChild(b);
+  });
+  qIndex.textContent = idx+1;
+  resetTimer();
+}
+
+/* Timer functions */
+function resetTimer(){
+  clearTimer();
+  timeLeft = 15;
+  updateTimerUI();
+  // tick every 200ms for smoother progress
+  timer = setInterval(()=>{
+    timeLeft -= 0.2;
+    if (timeLeft <= 0){
+      clearTimer();
+      onTimeExpired();
+    }
+    updateTimerUI();
+  }, 200);
+}
+function updateTimerUI(){
+  timeLeftEl.textContent = Math.max(0, Math.ceil(timeLeft)) + 's';
+  const pct = Math.max(0, Math.min(1, timeLeft/15));
+  progressBar.style.transform = `scaleX(${pct})`;
+}
+function clearTimer(){ if (timer){ clearInterval(timer); timer = null; } }
+
+/* When user chooses an answer */
+let lockAnswer = false;
+function selectAnswer(choice, btnEl){
+  if (lockAnswer) return;
+  lockAnswer = true;
+  clearTimer();
+  const correct = QUESTIONS[currentIndex].correct;
+  const buttons = answersBox.querySelectorAll('.answer');
+  buttons.forEach((b, i)=>{ b.classList.add('disabled'); if (i===correct) b.classList.add('correct'); });
+  if (choice === correct){
+    btnEl.classList.add('correct');
+    try{ sCorrect.currentTime = 0; sCorrect.play(); } catch(e){}
+    score++;
+  } else {
+    btnEl.classList.add('wrong');
+    try{ sWrong.currentTime = 0; sWrong.play(); } catch(e){}
+  }
+  setTimeout(()=> {
+    currentIndex++;
+    if (currentIndex < QUESTIONS.length) showQuestion(currentIndex);
+    else finishQuiz();
+  }, 900);
+}
+
+/* Time expired */
+function onTimeExpired(){
+  // reveal correct
+  const correct = QUESTIONS[currentIndex].correct;
+  const buttons = answersBox.querySelectorAll('.answer');
+  buttons.forEach((b, i)=>{ b.classList.add('disabled'); if (i===correct) b.classList.add('correct'); });
+  try{ sWrong.currentTime = 0; sWrong.play(); } catch(e){}
+  setTimeout(()=> {
+    currentIndex++;
+    if (currentIndex < QUESTIONS.length) showQuestion(currentIndex);
+    else finishQuiz();
+  }, 900);
+}
+
+/* Finish */
+function finishQuiz(){
+  clearTimer();
+  quizScreen.style.display = 'none';
+  resultScreen.style.display = 'block';
+  scoreText.textContent = `${score}/${QUESTIONS.length}`;
+  if (score === QUESTIONS.length) scoreMsg.textContent = '¡Perfecto! Muy buen conocimiento.';
+  else if (score >= 3) scoreMsg.textContent = 'Bien hecho — sigue así.';
+  else scoreMsg.textContent = 'Buen intento — practicar hábitos saludables ayuda.';
+  // keep music playing by default; user can pause
+}
+
+/* Play again */
+playAgain.addEventListener('click', function(){
+  // Do not restart music automatically if paused; just show quiz
+  resultScreen.style.display = 'none';
+  quizScreen.style.display = 'block';
+  currentIndex = 0; score = 0;
+  showQuestion(currentIndex);
+});
+
+/* Share */
+shareBtn.addEventListener('click', function(){
+  const url = window.location.href;
+  const text = `🌿 Juega este quiz sobre hábitos saludables: ${url}`;
+  if (navigator.share){
+    navigator.share({ title: 'Quiz: Hábitos saludables', text, url }).catch(()=>{ prompt('Copia este enlace para compartir:', url); });
+  } else {
+    prompt('Copia este enlace para compartir:', url);
+  }
+});
+
+/* Defensive handlers to avoid visible crashes */
+window.addEventListener('error', e => { console.warn('Window error', e); });
+window.addEventListener('unhandledrejection', e => { console.warn('Unhandled rejection', e); });
+
+/* Ensure UI appears if page loads before CSS (fix for some Android file openings) */
+document.addEventListener('DOMContentLoaded', () => {
+  try{
+    // Force show main card if hidden due to weird rendering
+    const app = document.getElementById('app');
+    if (app) app.style.visibility = 'visible';
+  }catch(e){}
+});
+</script>
+</body>
+</html>
